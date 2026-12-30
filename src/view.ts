@@ -1,4 +1,4 @@
-import { ItemView, Keymap, Menu, Notice, setIcon, TFile, type HoverPopover, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Keymap, Menu, Notice, Platform, setIcon, TFile, type HoverPopover, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { CategoryModal } from "./categories.ts";
 import { NO_CATEGORY, type Category, type Kind } from "./config.ts";
 import { addDays, daysInMonth, diffDays, isWeekend, iso, parts, today, type IsoDate } from "./dates.ts";
@@ -13,7 +13,7 @@ export const VIEW_TYPE = "year-line";
 
 const LABEL_COL = 52;
 const SOMETIME_COL = 156;
-const MIN_COL = 24;
+const MIN_COL = 22;
 const HEAD = 24;
 const LANE = 21;
 /** Height of one line in the "sometime" column, with its gap. */
@@ -52,6 +52,8 @@ export class YearView extends ItemView {
   private pressed = false;
   /** The entry just dropped. Its preview would cover the rows below it. */
   private dropped: string | null = null;
+  /** Where a note was just opened. No previews until the mouse moves, also when the calendar shifts under it. */
+  private clicked: { x: number; y: number } | null = null;
   private width = 0;
   private height = 0;
   private scale = 1;
@@ -125,7 +127,7 @@ export class YearView extends ItemView {
     this.registerDomEvent(this.grid, "mouseover", (event) => {
       const entry = this.entryAt(event.target);
       const targetEl = (event.target as HTMLElement).closest<HTMLElement>("[data-path]");
-      if (this.drag) return;
+      if (this.drag || this.clicked) return;
       if (entry?.path !== this.dropped) this.dropped = null;
       if (!entry || !targetEl || this.dropped) return;
       this.app.workspace.trigger("hover-link", {
@@ -253,7 +255,7 @@ export class YearView extends ItemView {
     const { issues } = store;
     if (issues.length) {
       const el = button(actions, "issues", "Notes that need a fix", "alert-triangle", () =>
-        new IssuesModal(this.app, issues, (path) => void this.openNote(path, true), (path) => this.editProject(path)).open());
+        new IssuesModal(this.app, issues, (path) => void this.openNote(path), (path) => this.editProject(path)).open());
       el.addClass("year-line-issues");
       el.createSpan({ text: String(issues.length) });
     }
@@ -376,6 +378,7 @@ export class YearView extends ItemView {
   }
 
   private onMove(e: PointerEvent): void {
+    if (this.clicked && (e.clientX !== this.clicked.x || e.clientY !== this.clicked.y)) this.clicked = null;
     const { drag } = this;
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!drag.moved) {
@@ -383,8 +386,7 @@ export class YearView extends ItemView {
       // A finger that moves is scrolling. Dates can be changed from the menu instead.
       if (e.pointerType === "touch") return this.endDrag();
       drag.moved = true;
-      // hide() is not in the public types.
-      (this.hoverPopover as unknown as { hide?: () => void } | null)?.hide?.();
+      this.closePreview();
       this.grid.setPointerCapture(e.pointerId);
       this.contentEl.ownerDocument.body.addClass("year-line-dragging");
     }
@@ -406,7 +408,12 @@ export class YearView extends ItemView {
       return;
     }
     if (!entry) return;
-    if (!moved) return void this.openNote(entry.path, Keymap.isModEvent(e) !== false);
+    if (!moved) {
+      this.dropped = entry.path;
+      this.clicked = { x: e.clientX, y: e.clientY };
+      this.closePreview();
+      return void this.openNote(entry.path, Keymap.isModEvent(e) !== false);
+    }
     const { writer } = this.plugin;
     if (target && "month" in target) {
       if (mode === "schedule" || mode === "move")
@@ -436,6 +443,11 @@ export class YearView extends ItemView {
     if (!from) return null;
     const by = diffDays(from, day);
     return { start: addDays(entry.start, by), end: entry.end && addDays(entry.end, by) };
+  }
+
+  private closePreview(): void {
+    // hide() is not in the public types.
+    (this.hoverPopover as unknown as { hide?: () => void } | null)?.hide?.();
   }
 
   private endDrag(): void {
@@ -521,7 +533,7 @@ export class YearView extends ItemView {
       settings.categories.map((c) => c.name).filter(Boolean), projectChoices(this.app, settings),
       async (draft, open) => {
         const file = await writer.create(draft);
-        if (open) await this.openNote(file.path, true);
+        if (open) await this.openNote(file.path);
       }).open();
   }
 
@@ -530,9 +542,40 @@ export class YearView extends ItemView {
     if (file instanceof TFile && isProject(this.app, file)) new ProjectModal(this.plugin, file).open();
   }
 
-  private async openNote(path: string, newTab: boolean): Promise<void> {
-    const file = this.app.vault.getAbstractFileByPath(path);
-    if (file instanceof TFile) await this.app.workspace.getLeaf(newTab ? "tab" : false).openFile(file);
+  /** `beside` opens a tab next to the calendar, whatever the setting says. */
+  private async openNote(path: string, beside = false): Promise<void> {
+    const { workspace, vault } = this.app;
+    const file = vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return;
+    const where = beside ? "tab" : this.plugin.settings.openIn;
+    if (where !== "split" || Platform.isPhone) return workspace.getLeaf(where === "tab" ? "tab" : false).openFile(file);
+
+    const right = this.rightPane();
+    if (!right) return workspace.createLeafBySplit(this.leaf, "vertical").openFile(file);
+    let open: WorkspaceLeaf | null = null;
+    workspace.iterateRootLeaves((leaf) => {
+      // The state also names the file of a tab that has not been loaded yet.
+      if (leaf.parent === right.parent && leaf.getViewState().state?.["file"] === path) open = leaf;
+    });
+    if (open) return workspace.setActiveLeaf(open, { focus: true });
+    workspace.setActiveLeaf(right);
+    await workspace.getLeaf("tab").openFile(file);
+  }
+
+  /** The tab showing in the nearest pane to the right of the calendar. */
+  private rightPane(): WorkspaceLeaf | null {
+    const { right: edge } = this.containerEl.getBoundingClientRect();
+    let found: WorkspaceLeaf | null = null;
+    let nearest = Infinity;
+    this.app.workspace.iterateRootLeaves((leaf) => {
+      const el = leaf.view.containerEl;
+      const box = el.getBoundingClientRect();
+      if (leaf.parent === this.leaf.parent || !box.width || el.ownerDocument !== this.containerEl.ownerDocument) return;
+      if (box.left < edge - 1 || box.left >= nearest) return;
+      nearest = box.left;
+      found = leaf;
+    });
+    return found;
   }
 
   private async guard(work: Promise<void>): Promise<void> {

@@ -1,10 +1,10 @@
 import { PluginSettingTab, Setting } from "obsidian";
 import { CategoryModal, removeCategory, StatusModal, toList } from "./categories.ts";
-import { DEFAULTS, type Settings } from "./config.ts";
+import { DEFAULTS, type OpenIn, type Settings } from "./config.ts";
 import type YearLinePlugin from "./main.ts";
 
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
-type TextKey = KeysOf<string>;
+type TextKey = Exclude<KeysOf<string>, "openIn">;
 
 export class YearLineSettingTab extends PluginSettingTab {
   private readonly plugin: YearLinePlugin;
@@ -27,6 +27,13 @@ export class YearLineSettingTab extends PluginSettingTab {
 
     new Setting(el).setName("Project status").setHeading();
     this.statuses(el);
+
+    new Setting(el).setName("Open notes").setDesc("Where a click on the calendar opens a note. Ctrl or Cmd click always opens a tab next to the calendar.").addDropdown((d) =>
+      d.addOptions({ split: "In a pane on the right", tab: "In a new tab", same: "In place of the calendar" })
+        .setValue(this.plugin.settings.openIn).onChange((v) => {
+          this.plugin.settings.openIn = v as OpenIn;
+          this.plugin.saveSoon();
+        }));
 
     new Setting(el).setName("New notes").setHeading();
     this.text(el, "eventFolder", "Event folder");

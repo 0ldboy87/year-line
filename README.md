@@ -23,6 +23,7 @@ Other notes with dates are ignored. Property names, folders, templates, categori
 ## Using it
 
 - Click a day to add an event; drag across days to add a project.
+- Click an entry to open its note in a pane on the right (or a tab; see the settings).
 - Drag an entry to move it, or its ends to resize it. Escape cancels. "Undo last date change" is a command and a toolbar button.
 - Drag to and from the Sometime column.
 - "+" next to the filters adds a category; right-click one to edit it. Renaming can update the notes that use it.

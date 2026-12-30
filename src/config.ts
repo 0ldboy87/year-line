@@ -19,7 +19,11 @@ export interface Status {
   role: StatusRole;
 }
 
+/** Where a click on the calendar opens a note. */
+export type OpenIn = "split" | "tab" | "same";
+
 export interface Settings {
+  openIn: OpenIn;
   statusKey: string;
   areaKey: string;
   areaFolder: string;
@@ -48,6 +52,7 @@ export interface Settings {
 export const NO_CATEGORY = "";
 
 export const DEFAULTS: Settings = {
+  openIn: "split",
   statusKey: "status",
   areaKey: "area",
   areaFolder: "Areas",
