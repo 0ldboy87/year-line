@@ -1,0 +1,5 @@
+node_modules/
+dist/
+test-vault/
+.e2e/
+.obsidian/

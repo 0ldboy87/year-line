@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2021", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"], "types": ["node"],
+    "strict": true, "noUnusedLocals": true, "noUncheckedIndexedAccess": true,
+    "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true, "skipLibCheck": true
+  },
+  "include": ["src", "tests"]
+}

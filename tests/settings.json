@@ -1,0 +1,15 @@
+{
+  "areaFolder": "3_Areas",
+  "areaPrefix": "Area - ",
+  "archiveFolder": "5_Archive",
+  "excludeFolders": [
+    "99_System"
+  ],
+  "dimFolders": [
+    "5_Archive"
+  ],
+  "eventFolder": "1_Journal/Events",
+  "projectFolder": "2_Projects",
+  "projectTemplate": "99_System/Templates/project_template.md",
+  "projectPrefix": "Project - "
+}

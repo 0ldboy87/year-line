@@ -1,0 +1,113 @@
+.year-line.view-content { padding: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+.year-line, .year-line-category-name { --yl-color: var(--text-muted); --yl-s: 1; }
+
+.year-line-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2) var(--size-4-4);
+  padding: var(--size-4-2) var(--size-4-3); border-bottom: 1px solid var(--background-modifier-border);
+}
+.year-line-nav, .year-line-actions, .year-line-chips { display: flex; align-items: center; gap: var(--size-4-1); }
+.year-line-chips { flex-wrap: wrap; flex: 1; }
+.year-line-year { font-size: var(--font-ui-large); font-weight: var(--font-bold); font-variant-numeric: tabular-nums; }
+.year-line-divider { width: 1px; height: 18px; background: var(--background-modifier-border); margin: 0 var(--size-4-1); }
+.year-line-issues { color: var(--text-warning); gap: 4px; }
+
+.year-line button.year-line-chip, .year-line-idea {
+  display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px;
+  font-size: var(--font-ui-smaller); color: var(--text-normal);
+  background: transparent; box-shadow: none;
+  border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s);
+}
+.year-line button.year-line-chip:hover, .year-line-idea:hover { background: var(--background-modifier-hover); }
+.year-line button.year-line-chip.is-off { color: var(--text-faint); text-decoration: line-through; }
+.year-line-chip.is-off .year-line-marker { opacity: 0.35; }
+
+.year-line-scroller { flex: 1; overflow: auto; }
+.year-line-grid { width: max-content; min-width: 100%; user-select: none; }
+
+.year-line-row { display: flex; border-bottom: 1px solid var(--background-modifier-border); }
+.year-line-month {
+  position: sticky; left: 0; z-index: 3; flex: 0 0 var(--yl-label); box-sizing: border-box;
+  padding: calc(4px * var(--yl-s)) 0 0 calc(var(--size-4-3) * var(--yl-s)); background: var(--background-primary);
+  font-size: calc(var(--font-ui-small) * var(--yl-s)); font-weight: var(--font-semibold);
+}
+.year-line-days { position: relative; display: flex; cursor: cell; }
+.year-line-day {
+  flex: 0 0 var(--yl-col); box-sizing: border-box; border-left: 1px solid var(--background-modifier-border-hover);
+  border-left-color: color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+  padding-top: calc(4px * var(--yl-s)); text-align: center; font-size: calc(11px * var(--yl-s)); line-height: calc(16px * var(--yl-s));
+  color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.year-line-day.is-weekend { background: var(--background-secondary); }
+.year-line-day.is-void {
+  cursor: default;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--background-modifier-border) 4px 5px);
+  opacity: 0.6;
+}
+.year-line-day.is-today { box-shadow: inset 1px 0 var(--interactive-accent), inset -1px 0 var(--interactive-accent); }
+.year-line-day.is-today span {
+  display: inline-block; min-width: calc(18px * var(--yl-s)); border-radius: calc(8px * var(--yl-s));
+  background: var(--interactive-accent); color: var(--text-on-accent); font-weight: var(--font-semibold);
+}
+.year-line-day.is-selected { background: color-mix(in srgb, var(--interactive-accent) 25%, transparent); }
+
+.year-line-bar {
+  position: absolute; display: flex; align-items: center; height: var(--yl-lane);
+  cursor: grab; border-radius: var(--radius-s);
+}
+.year-line-bar:hover { z-index: 2; background: var(--background-modifier-hover); }
+.year-line-bar:focus-visible, .year-line-idea:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 1px; }
+.year-line .is-dimmed { opacity: 0.5; }
+.year-line-span { display: flex; align-items: center; flex: none; }
+.year-line-label {
+  flex: none; box-sizing: border-box; padding: 0 calc(5px * var(--yl-s)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: calc(12px * var(--yl-s)); font-weight: 500; line-height: var(--yl-lane); color: var(--text-normal);
+}
+.year-line-label.is-continued { font-style: italic; color: var(--text-muted); }
+.year-line-line { flex: 1; height: calc(2px * var(--yl-s)); background: var(--yl-color); }
+.is-event > .year-line-span > .year-line-line { height: 0; background: none; border-top: calc(2px * var(--yl-s)) dotted var(--yl-color); }
+.year-line-stub { flex: 0 0 calc(8px * var(--yl-s)); height: calc(2px * var(--yl-s)); background: var(--yl-color); }
+.year-line-tail { flex: none; height: calc(2px * var(--yl-s)); background: linear-gradient(to right, var(--yl-color), transparent); }
+.year-line-bar [data-mode] { cursor: ew-resize; }
+.year-line-grip {
+  flex: none; width: calc(6px * var(--yl-s)); height: calc(12px * var(--yl-s)); margin-right: -6px; border-radius: calc(2px * var(--yl-s));
+  background: var(--yl-color); opacity: 0;
+}
+.year-line-bar:hover > .year-line-grip { opacity: 0.7; }
+
+/* Projects are filled, events are outlined. */
+.year-line-marker { position: relative; flex: none; width: calc(11px * var(--yl-s)); height: calc(11px * var(--yl-s)); background: var(--yl-color); }
+.year-line-marker::before { content: ""; position: absolute; inset: calc(2px * var(--yl-s)); background: var(--background-primary); display: none; }
+.year-line-marker.is-event::before { display: block; }
+.year-line-marker.is-circle, .year-line-marker.is-circle::before { border-radius: 50%; }
+.year-line-marker.is-square { border-radius: 1px; }
+.year-line-marker.is-diamond, .year-line-marker.is-diamond::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.year-line-marker.is-triangle, .year-line-marker.is-triangle::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.year-line-marker.is-triangle::before { inset: calc(4px * var(--yl-s)) calc(3px * var(--yl-s)) calc(2px * var(--yl-s)); }
+
+.year-line-sometime {
+  flex: 1 0 var(--yl-sometime); width: var(--yl-sometime); box-sizing: border-box; display: flex; flex-direction: column;
+  align-items: flex-start; gap: calc(3px * var(--yl-s)); padding: calc(3px * var(--yl-s)) calc(8px * var(--yl-s)); border-left: 1px solid var(--background-modifier-border);
+}
+.year-line-idea { max-width: 100%; font-size: calc(var(--font-ui-smaller) * var(--yl-s)); gap: calc(6px * var(--yl-s)); padding: 0 calc(8px * var(--yl-s)); height: calc(20px * var(--yl-s)); box-sizing: border-box; border-style: dashed; cursor: grab; }
+.year-line-idea span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.year-line button.year-line-add {
+  height: calc(20px * var(--yl-s)); padding: 0 calc(6px * var(--yl-s)); font-size: calc(var(--font-ui-smaller) * var(--yl-s)); color: var(--text-muted);
+  background: transparent; box-shadow: none;
+}
+.year-line button.year-line-add:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.year-line-row.is-target > .year-line-sometime { background: color-mix(in srgb, var(--interactive-accent) 25%, transparent); }
+
+.year-line-hint {
+  position: absolute; z-index: 10; visibility: hidden; pointer-events: none; white-space: nowrap;
+  padding: 3px 8px; border-radius: var(--radius-s); font-size: var(--font-ui-smaller);
+  color: var(--text-on-accent); background: var(--interactive-accent);
+}
+.year-line-hint.is-visible { visibility: visible; }
+body.year-line-dragging { cursor: grabbing; }
+body.year-line-dragging .hover-popover, body.year-line-dragging .tooltip { display: none; }
+
+.year-line-error { min-height: 1.5em; color: var(--text-error); font-size: var(--font-ui-small); }
+.year-line-category-name { display: flex; align-items: center; gap: 8px; }
+.year-line-note { margin: 0 0 var(--size-4-2); padding: var(--size-4-2) var(--size-4-3); border-radius: var(--radius-s); font-size: var(--font-ui-small); color: var(--text-muted); background: var(--background-secondary); }
+.year-line-wide textarea { width: 260px; min-height: 60px; resize: vertical; }

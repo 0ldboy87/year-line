@@ -1,0 +1,101 @@
+import { at, bar, click, day, drag, press, release, enter, escape, ev, event, finish, hover, label, ok, project, read, shot, shotPopup, size, sleep, type, until, view } from "./driver.mjs";
+
+let t;
+const convert = async (name) => {
+  await ev(`await app.plugins.plugins["year-line"].writer.turnIntoProject(${view}.byPath.get(${JSON.stringify(event(name))}))`);
+  await sleep(400);
+  return read(project(name));
+};
+
+await click(await day("2027-07-20"));
+await type("Garden: party?");
+await enter();
+await sleep(500);
+t = await read(event("Garden - party"));
+ok("click creates a minimal event", t === "---\ntype: event\nstart-date: 2027-07-20\n---\n", t);
+
+await drag(await day("2027-07-05"), await day("2027-07-01"));
+await type("Paint hall");
+await shot("dialog");
+await enter();
+await sleep(500);
+t = await read(project("Paint hall"));
+ok("dragging backwards creates a project", /start-date: 2027-07-01\ndeadline: 2027-07-05/.test(t) && /# Paint hall/.test(t) && /status: idea/.test(t), t);
+
+await click(await day("2027-07-25"));
+await sleep(100);
+await enter();
+ok("a title is required", (await ev(`return document.querySelector(".year-line-error")?.innerText`)) === "Give it a title.");
+await escape();
+
+await click(await at('[data-month="2027-09"] .year-line-add'));
+await type("Learn to sail");
+await enter();
+await sleep(500);
+t = await read(event("Learn to sail"));
+ok("add sometime", t === "---\ntype: event\nyl-sometime: 2027-09\n---\n", t);
+
+t = await convert("Friends visiting");
+ok("turn into project", t && /type: project/.test(t) && /deadline: 2027-05-17/.test(t) && !/end-date/.test(t)
+  && /category: Personal/.test(t) && /Milestones/.test(t), t);
+
+if (process.env.E2E_TEMPLATER) {
+  await ev(`await app.plugins.loadManifests();await app.plugins.enablePlugin("templater-obsidian");
+    await app.vault.modify(app.vault.getAbstractFileByPath("99_System/Templates/project_template.md"),
+    '---\\ntype: project\\nstart-date: <% tp.date.now("YYYY-MM-DD") %>\\ndeadline:\\nproject_tag: "#project/<% tp.file.title %>"\\n---\\n# <% tp.file.title %>\\n')`);
+  await sleep(400);
+  await drag(await day("2027-08-02"), await day("2027-08-06"));
+  await type("Tiling");
+  await enter();
+  await sleep(1200);
+  t = await read(project("Tiling"));
+  ok("Templater: new project", t && /start-date: 2027-08-02\ndeadline: 2027-08-06/.test(t) && /# Project - Tiling/.test(t) && !/<%/.test(t), t);
+  t = await convert("Conference talk");
+  ok("Templater: turn into project", t && !/<%/.test(t) && /2027-08-24/.test(t) && /#project\/Project - Conference talk/.test(t), t);
+} else console.log("SKIP Templater (set TEMPLATER_DIR)");
+
+const projects = () => ev(`return document.querySelectorAll(".year-line-bar.is-project").length`);
+await click(await at('[data-id="kind-project"]'));
+ok("hide projects", (await projects()) === 0);
+await click(await at('[data-id="kind-project"]'));
+ok("show projects again", (await projects()) > 0);
+ok("filters are saved", await until(`return JSON.parse(await app.vault.adapter.read(".obsidian/plugins/year-line/data.json")).hiddenKinds?.length===0`));
+
+// Obsidian's messages cover this button for a few seconds.
+await until(`return !document.querySelector(".notice")`, 10000);
+const warning = await at('[data-id="issues"]');
+await press(warning);
+await ev(`app.plugins.plugins["year-line"].store.rebuild()`);
+await sleep(300);
+await release(warning);
+t = await ev(`return document.querySelector(".modal").innerText`);
+ok("date problems are listed", /Not a date/.test(t) && /Backwards/.test(t), t);
+await escape();
+
+await ev(`await app.vault.process(app.vault.getAbstractFileByPath(${JSON.stringify(event("Week off"))}),t=>t.replace("2027-04-25","2027-04-28"))`);
+ok("edits in a note show up", await until(`return /28 Apr/.test(document.querySelector(${JSON.stringify(bar(event("Week off")))}).ariaLabel)`));
+
+const kitchen = project("New kitchen");
+const p = await label(kitchen);
+await hover({ x: p.x - 5, y: p.y });
+await hover(p);
+ok("hovering shows a preview", await until(`return !!document.querySelector(".hover-popover")`, 3000));
+await hover({ x: 700, y: 890 });
+await sleep(500);
+
+await ev(`document.body.classList.replace("theme-light","theme-dark");app.workspace.trigger("css-change")`);
+await sleep(200);
+await shot("dark");
+await size(700, 800);
+await sleep(300);
+await shot("narrow");
+await size(1600, 900);
+await ev(`document.body.classList.replace("theme-dark","theme-light")`);
+await sleep(300);
+
+await click(await label(kitchen));
+ok("click opens the note", await until(`return app.workspace.getActiveFile()?.path===${JSON.stringify(kitchen)}`));
+await ev(`app.setting.open();app.setting.openTabById("year-line")`);
+await sleep(1000);
+await shotPopup("settings");
+finish();
