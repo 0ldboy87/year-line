@@ -130,6 +130,7 @@ test("unknown statuses are reported, also without dates", () => {
   assert.equal(raw("a.md", { type: "project", status: "Active" }).issues.length, 0);
   assert.equal(raw("a.md", { type: "project", status: null }).issues.length, 0);
   assert.equal(raw("a.md", { type: "event", status: "whatever" }).issues.length, 0);
+  assert.match(raw("a.md", { type: "project", status: "on hold (no time/energy)" }).issues[0]!.message, /“on hold \(no time\/energy\)”/);
   const guess = (s: string) => guessStatus(DEFAULTS.statuses, s)?.name;
   assert.deepEqual(["on hold (2026-11-01, later)", "planned", "Done!", "??"].map(guess), ["paused", "idea", "done", undefined]);
 });

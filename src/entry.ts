@@ -91,7 +91,9 @@ export function readEntry(note: NoteInfo, s: Settings): { entry: Entry | null; i
 
   const kind = kindOf(fm, note.tags);
   if (!kind) return none;
-  const status = kind === "project" ? (listOf(fm[s.statusKey])[0] ?? "") : "";
+  // Not listOf: a status is plain text and may contain a slash.
+  const rawStatus: unknown = fm[s.statusKey];
+  const status = kind === "project" ? String((Array.isArray(rawStatus) ? rawStatus[0] : rawStatus) ?? "").trim() : "";
   if (status && !findStatus(s.statuses, status))
     issues.push({
       path: note.path, project: true,
