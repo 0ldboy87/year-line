@@ -36,7 +36,7 @@ export default class YearLinePlugin extends Plugin {
         return true;
       },
     });
-    this.addCommand({ id: "undo", name: "Undo last date change", callback: () => void this.writer.undo() });
+    this.addCommand({ id: "undo", name: "Undo last change", callback: () => void this.writer.undo() });
   }
 
   override onunload(): void {

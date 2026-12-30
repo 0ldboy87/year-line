@@ -202,6 +202,36 @@ export class DatesModal extends FormModal {
   }
 }
 
+export class DeleteModal extends FormModal {
+  private readonly entry: Entry;
+  private readonly links: string[];
+  private readonly remove: () => Promise<void>;
+
+  constructor(app: App, entry: Entry, links: string[], remove: () => Promise<void>) {
+    super(app);
+    this.entry = entry;
+    this.links = links;
+    this.remove = remove;
+  }
+
+  override onOpen(): void {
+    const { contentEl, entry, links } = this;
+    this.setTitle(`Delete ${entry.title}?`);
+    contentEl.createEl("p", { text: "This deletes the whole note, not only its place on the calendar. Where it goes is set in Obsidian under Files and links → Deleted files." });
+    if (links.length) {
+      const more = links.length > 5 ? ` and ${links.length - 5} more` : "";
+      contentEl.createEl("p", {
+        cls: "year-line-links",
+        text: `${links.length === 1 ? "1 note links" : `${links.length} notes link`} to it: ${links.slice(0, 5).join(", ")}${more}.`,
+      });
+    }
+    this.footer("Delete", async () => (await this.remove(), true), false);
+    const button = contentEl.querySelector<HTMLElement>("button.mod-cta");
+    button?.removeClass("mod-cta");
+    button?.addClass("mod-warning");
+  }
+}
+
 export class IssuesModal extends Modal {
   private readonly issues: Issue[];
   private readonly open_: (path: string) => void;

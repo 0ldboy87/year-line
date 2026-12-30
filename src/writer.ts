@@ -30,7 +30,8 @@ interface Templater {
 const UNDO_LIMIT = 50;
 
 export class Writer {
-  private readonly undoStack: { file: TFile; before: Changes }[] = [];
+  /** `from` is where an archived note was. */
+  private readonly undoStack: { file: TFile; before: Changes; from?: string }[] = [];
   private readonly app: App;
   private readonly settings: () => Settings;
 
@@ -60,15 +61,24 @@ export class Writer {
   async undo(): Promise<void> {
     const last = this.undoStack.pop();
     if (!last) {
-      new Notice("No date change to undo.");
+      new Notice("Nothing to undo.");
       return;
     }
     if (this.app.vault.getAbstractFileByPath(last.file.path) !== last.file) {
       new Notice(`${last.file.basename} no longer exists.`);
       return;
     }
+    if (last.from) {
+      if (this.app.vault.getAbstractFileByPath(last.from)) {
+        this.undoStack.push(last);
+        new Notice(`There is another note at ${last.from}.`);
+        return;
+      }
+      await this.ensureFolder(last.from.split("/").slice(0, -1).join("/") || "/");
+      await this.app.fileManager.renameFile(last.file, last.from);
+    }
     await this.app.vault.process(last.file, (text) => setProperties(text, last.before));
-    new Notice(`Restored the dates of ${last.file.basename}.`);
+    new Notice(last.from ? `${last.file.basename} is back from the archive.` : `Restored the dates of ${last.file.basename}.`);
   }
 
   async create(draft: Draft): Promise<TFile> {
@@ -134,8 +144,8 @@ export class Writer {
     new Notice(`${entry.title} is now a project.`);
   }
 
-  /** Changes properties and text in one step. Undo restores the dates only. */
-  async edit(file: TFile, changes: Changes, body: (text: string) => string): Promise<void> {
+  /** Changes properties and text in one step. Undo restores the dates only. `old` receives the earlier values. */
+  async edit(file: TFile, changes: Changes, body: (text: string) => string, old: Changes = {}): Promise<void> {
     // Text typed in an open editor may not be on disk yet.
     for (const leaf of this.app.workspace.getLeavesOfType("markdown"))
       if (leaf.view instanceof MarkdownView && leaf.view.file === file) await leaf.view.save();
@@ -145,6 +155,7 @@ export class Writer {
     await this.app.vault.process(file, (text) => {
       const raw = readRaw(text);
       before = Object.fromEntries(dates.map((key) => [key, raw.get(key) ?? null]));
+      for (const key of Object.keys(changes)) old[key] = raw.get(key) ?? null;
       return editBody(setProperties(text, changes), body);
     });
     if (dates.length) this.undoStack.push({ file, before });
@@ -158,6 +169,38 @@ export class Writer {
     if (this.app.vault.getAbstractFileByPath(path)) return false;
     await this.app.fileManager.renameFile(file, path);
     return true;
+  }
+
+  /** Moves an entry to the archive. A project also gets the status for done. */
+  async archiveEntry(entry: Entry): Promise<void> {
+    const s = this.settings();
+    const file = this.file(entry.path);
+    if (!file) return;
+    const from = file.path;
+    if (!(await this.archive(file))) {
+      new Notice(`${s.archiveFolder} already has a note called ${file.basename}.`);
+      return;
+    }
+    const before: Changes = {};
+    const done = s.statuses.find((x) => x.role === "done");
+    if (entry.kind === "project" && done) {
+      await this.edit(file, { [s.statusKey]: yamlText(done.name) }, (body) => body, before);
+    }
+    this.undoStack.push({ file, before, from });
+    new Notice(`${entry.title} is archived. Undo brings it back.`);
+  }
+
+  /** Uses the trash chosen in Obsidian's settings. */
+  async remove(entry: Entry): Promise<void> {
+    const file = this.file(entry.path);
+    if (file) await this.app.fileManager.trashFile(file);
+  }
+
+  /** Names of the notes that link to this one. */
+  linksTo(path: string): string[] {
+    return Object.entries(this.app.metadataCache.resolvedLinks)
+      .filter(([from, to]) => from !== path && to[path])
+      .map(([from]) => from.replace(/^.*\//, "").replace(/\.md$/, ""));
   }
 
   private endValue(kind: Kind, start: IsoDate, end: IsoDate | null): string | null {

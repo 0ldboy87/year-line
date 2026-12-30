@@ -24,11 +24,12 @@ Other notes with dates are ignored. Property names, folders, templates, categori
 
 - Click a day to add an event; drag across days to add a project.
 - Click an entry to open its note in a pane on the right (or a tab; see the settings).
-- Drag an entry to move it, or its ends to resize it. Escape cancels. "Undo last date change" is a command and a toolbar button.
+- Drag an entry to move it, or its ends to resize it. Escape cancels. "Undo last change" is a command and a toolbar button.
 - Drag to and from the Sometime column.
 - "Focus" fades every project that is not active. Events stay as they are.
 - "+" next to the filters adds a category; right-click one to edit it. Renaming can update the notes that use it.
-- Right-click an entry for exact dates, "Move to sometime", "Edit project" and "Turn into project".
+- Right-click an entry for exact dates, "Move to sometime", "Edit project", "Turn into project", "Archive" and "Delete".
+- "Archive" moves the note to the archive folder, where it shows dimmed, and marks a project as done. Undo brings it back. "Delete" asks first and says which notes link to it.
 - "Edit project" (also a command) sets status, area, dates and "Done when". Pausing asks why and logs it; finishing asks for the outcome and can move the note to the archive.
 
 ## Development

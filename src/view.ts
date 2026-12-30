@@ -2,12 +2,12 @@ import { ItemView, Keymap, Menu, Notice, Platform, setIcon, TFile, type HoverPop
 import { CategoryModal } from "./categories.ts";
 import { NO_CATEGORY, type Category, type Kind } from "./config.ts";
 import { addDays, daysInMonth, diffDays, isWeekend, iso, parts, today, type IsoDate } from "./dates.ts";
-import type { Entry } from "./entry.ts";
+import { inFolder, type Entry } from "./entry.ts";
 import { fitScale, layoutMonth, MARKER, type Bar } from "./layout.ts";
 import type YearLinePlugin from "./main.ts";
 import { moment } from "./moment.ts";
 import { isProject, ProjectModal, projectChoices } from "./projectModal.ts";
-import { CreateModal, DatesModal, IssuesModal } from "./modals.ts";
+import { CreateModal, DatesModal, DeleteModal, IssuesModal } from "./modals.ts";
 
 export const VIEW_TYPE = "year-line";
 
@@ -271,7 +271,7 @@ export class YearView extends ItemView {
       el.addClass("year-line-issues");
       el.createSpan({ text: String(issues.length) });
     }
-    button(actions, "undo", "Undo last date change", "undo-2", () => void this.guard(writer.undo()));
+    button(actions, "undo", "Undo last change", "undo-2", () => void this.guard(writer.undo()));
     button(actions, "add", "Add to calendar", "plus", () => this.addToday());
     if (focus) bar.querySelector<HTMLElement>(`[data-id="${CSS.escape(focus)}"]`)?.focus();
   }
@@ -536,6 +536,11 @@ export class YearView extends ItemView {
     if (entry.kind === "event")
       menu.addItem((i) => i.setTitle("Turn into project").setIcon("folder-kanban").onClick(() =>
         void this.guard(writer.turnIntoProject(entry))));
+    menu.addSeparator();
+    if (!inFolder(entry.path, this.plugin.settings.archiveFolder))
+      menu.addItem((i) => i.setTitle("Archive").setIcon("archive").onClick(() => void this.guard(writer.archiveEntry(entry))));
+    menu.addItem((i) => i.setTitle("Delete…").setIcon("trash-2").onClick(() =>
+      new DeleteModal(this.app, entry, writer.linksTo(entry.path), () => writer.remove(entry)).open()));
     return menu;
   }
 

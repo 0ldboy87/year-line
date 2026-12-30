@@ -116,3 +116,4 @@ body.year-line-dragging .hover-popover, body.year-line-dragging .tooltip { displ
 .year-line-category-name { display: flex; align-items: center; gap: 8px; }
 .year-line-note { margin: 0 0 var(--size-4-2); padding: var(--size-4-2) var(--size-4-3); border-radius: var(--radius-s); font-size: var(--font-ui-small); color: var(--text-muted); background: var(--background-secondary); }
 .year-line-wide textarea { width: 260px; min-height: 60px; resize: vertical; }
+.year-line-links { color: var(--text-warning); }

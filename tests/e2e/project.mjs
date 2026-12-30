@@ -1,4 +1,4 @@
-import { at, bar, click, command, day, drag, enter, ev, finish, ok, project, read, shot, shotPopup, sleep, type, until, view } from "./driver.mjs";
+import { at, bar, click, command, day, drag, enter, escape, ev, event, finish, ok, project, read, shot, shotPopup, sleep, type, until, view } from "./driver.mjs";
 
 let t;
 const field = (name, value) => ev(`const s=[...document.querySelectorAll(".modal .setting-item")].find(s=>s.querySelector(".setting-item-name").innerText===${JSON.stringify(name)});
@@ -77,6 +77,53 @@ await sleep(600);
 t = await read(project("Tile roof"));
 ok("the create dialog has the same fields", t && /status: paused/.test(t) && /area: "\[\[Area - Work\]\]"/.test(t) && /\*\*Done when:\*\* It is dry inside/.test(t), t);
 ok("an area gives the category", (await ev(`return document.querySelector(${JSON.stringify(bar(project("Tile roof")))}).style.getPropertyValue("--yl-color")`)) === "#4c6ef5");
+
+// Keep deleted test notes out of the computer's own trash.
+await ev(`app.vault.setConfig("trashOption","local")`);
+const choose = async (path, item) => {
+  await ev(`${view}.menu(${view}.byPath.get(${JSON.stringify(path)})).showAtPosition({x:300,y:300})`);
+  await sleep(200);
+  const items = await ev(`return [...document.querySelectorAll(".menu-item")].map(m=>m.innerText.trim())`);
+  if (item) await ev(`[...document.querySelectorAll(".menu-item")].find(m=>m.innerText.trim()===${JSON.stringify(item)}).click()`);
+  else await escape();
+  await sleep(500);
+  return items;
+};
+const roof = project("Tile roof"), roofGone = "5_Archive/Project - Tile roof.md";
+const roofText = await read(roof);
+await choose(roof, "Archive");
+t = await read(roofGone);
+ok("archive moves the project and marks it done", t === roofText.replace("status: paused", "status: done") && (await read(roof)) === null, t);
+ok("an archived entry is dimmed", await until(`return !!document.querySelector('.is-dimmed[data-path="${roofGone}"]')`));
+const items = await choose(roofGone);
+ok("no Archive for what is archived", !items.includes("Archive") && items.includes("Delete…"), items);
+await command("undo");
+await sleep(300);
+ok("undo brings it back unchanged", (await read(roof)) === roofText && (await read(roofGone)) === null, await read(roof));
+
+const party = event("Week off"), partyText = await read(party);
+await choose(party, "Archive");
+ok("archive leaves an event's text alone", (await read("5_Archive/Week off.md")) === partyText);
+await command("undo");
+await sleep(300);
+await ev(`await app.vault.create("5_Archive/Week off.md","other")`);
+await choose(party, "Archive");
+ok("archive never overwrites a note", (await read("5_Archive/Week off.md")) === "other" && (await read(party)) === partyText);
+
+await ev(`await app.vault.create("Links here.md","[[Project - Tile roof]]")`);
+await sleep(600);
+await choose(roof, "Delete…");
+const question = await ev(`return document.querySelector(".modal").innerText`);
+ok("delete asks and names the notes that link to it", /Delete Tile roof\?/.test(question) && /1 note links to it: Links here\./.test(question), question);
+await shot("delete");
+await escape();
+await sleep(200);
+ok("escape keeps the note", (await read(roof)) === roofText);
+await choose(roof, "Delete…");
+await press("Delete");
+await sleep(500);
+ok("delete moves the note to the trash", (await read(roof)) === null && await ev(`return await app.vault.adapter.exists(".trash/Project - Tile roof.md")`));
+ok("a deleted entry leaves the calendar", await until(`return !document.querySelector('[data-path="${roof}"]')`));
 
 await ev(`app.setting.open();app.setting.openTabById("year-line")`);
 await sleep(900);
