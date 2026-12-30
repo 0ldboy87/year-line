@@ -1,8 +1,8 @@
-import { MarkdownView, normalizePath, Notice, TFile, type App } from "obsidian";
+import { MarkdownView, normalizePath, Notice, TFile, TFolder, type App } from "obsidian";
 import type { Kind, Settings } from "./config.ts";
 import { moment } from "./moment.ts";
 import type { IsoDate } from "./dates.ts";
-import type { Entry } from "./entry.ts";
+import { inFolder, type Entry } from "./entry.ts";
 import { writeGoal } from "./project.ts";
 import { bodyOf, readRaw, editBody, setProperties, yamlText, type Changes } from "./frontmatter.ts";
 
@@ -30,7 +30,7 @@ interface Templater {
 const UNDO_LIMIT = 50;
 
 export class Writer {
-  /** `from` is where an archived note was. */
+  /** `from` is where the note was, if the change also moved it. */
   private readonly undoStack: { file: TFile; before: Changes; from?: string }[] = [];
   private readonly app: App;
   private readonly settings: () => Settings;
@@ -68,6 +68,7 @@ export class Writer {
       new Notice(`${last.file.basename} no longer exists.`);
       return;
     }
+    const archived = inFolder(last.file.path, this.settings().archiveFolder);
     if (last.from) {
       if (this.app.vault.getAbstractFileByPath(last.from)) {
         this.undoStack.push(last);
@@ -78,13 +79,14 @@ export class Writer {
       await this.app.fileManager.renameFile(last.file, last.from);
     }
     await this.app.vault.process(last.file, (text) => setProperties(text, last.before));
-    new Notice(last.from ? `${last.file.basename} is back from the archive.` : `Restored the dates of ${last.file.basename}.`);
+    new Notice(archived ? `${last.file.basename} is back from the archive.` : `Restored the dates of ${last.file.basename}.`);
   }
 
   async create(draft: Draft): Promise<TFile> {
     const s = this.settings();
     const project = draft.kind === "project";
-    const folder = normalizePath(project ? s.projectFolder : s.eventFolder);
+    const year = (draft.start ?? draft.sometime)?.slice(0, 4);
+    const folder = normalizePath(project ? s.projectFolder : s.eventYears && year ? `${s.eventFolder}/${year}` : s.eventFolder);
     await this.ensureFolder(folder);
     const name = this.freeName(folder, (project ? s.projectPrefix : "") + safeName(draft.title), draft);
     const file = await this.fromTemplate(project ? s.projectTemplate : s.eventTemplate, folder, name, draft.title);
@@ -208,7 +210,25 @@ export class Writer {
     return end && end !== start ? end : null;
   }
 
+  /** Moves an event that is in a year folder to the folder of its new year. Returns where it was. */
+  private async followYear(file: TFile, year: string): Promise<string | undefined> {
+    const s = this.settings();
+    const from = file.path;
+    const root = normalizePath(s.eventFolder);
+    const now = from.startsWith(`${root}/`) ? /^(\d{4})\/[^/]+$/.exec(from.slice(root.length + 1))?.[1] : undefined;
+    if (!s.eventYears || !now || now === year) return undefined;
+    const to = `${root}/${year}/${file.name}`;
+    if (this.app.vault.getAbstractFileByPath(to)) {
+      new Notice(`The dates are changed, but ${root}/${year} already has a note called ${file.basename}.`);
+      return undefined;
+    }
+    await this.ensureFolder(`${root}/${year}`);
+    await this.app.fileManager.renameFile(file, to);
+    return from;
+  }
+
   private async apply(path: string, changes: Changes): Promise<void> {
+    const s = this.settings();
     const file = this.file(path);
     if (!file) return;
     let before: Changes = {};
@@ -217,7 +237,9 @@ export class Writer {
       before = Object.fromEntries(Object.keys(changes).map((key) => [key, raw.get(key) ?? null]));
       return setProperties(text, changes);
     });
-    this.undoStack.push({ file, before });
+    const date = changes[s.startKey] || changes[s.sometimeKey];
+    const from = date ? await this.followYear(file, date.slice(0, 4)) : undefined;
+    this.undoStack.push({ file, before, ...(from && { from }) });
     if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
   }
 
@@ -248,7 +270,12 @@ export class Writer {
   }
 
   private freeName(folder: string, name: string, draft?: Draft): string {
-    const taken = (n: string) => this.app.vault.getAbstractFileByPath(`${folder}/${n}.md`) !== null;
+    // An event in another year folder counts too, so links and the archive never see two notes with one name.
+    const events = this.app.vault.getAbstractFileByPath(normalizePath(this.settings().eventFolder));
+    const folders = [folder];
+    if (draft?.kind === "event" && events instanceof TFolder)
+      folders.push(events.path, ...events.children.filter((f) => /^\d{4}$/.test(f.name)).map((f) => f.path));
+    const taken = (n: string) => folders.some((f) => this.app.vault.getAbstractFileByPath(`${f}/${n}.md`) !== null);
     if (!taken(name)) return name;
     const year = (draft?.start ?? draft?.sometime)?.slice(0, 4);
     const base = year && !name.endsWith(year) ? `${name} ${year}` : name;

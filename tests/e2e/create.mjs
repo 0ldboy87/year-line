@@ -11,7 +11,7 @@ await click(await day("2027-07-20"));
 await type("Garden: party?");
 await enter();
 await sleep(500);
-t = await read(event("Garden - party"));
+t = await read(event("2027/Garden - party"));
 ok("click creates a minimal event", t === "---\ntype: event\nstart-date: 2027-07-20\n---\n", t);
 
 await drag(await day("2027-07-05"), await day("2027-07-01"));
@@ -32,7 +32,7 @@ await click(await at('[data-month="2027-09"] .year-line-add'));
 await type("Learn to sail");
 await enter();
 await sleep(500);
-t = await read(event("Learn to sail"));
+t = await read(event("2027/Learn to sail"));
 ok("add sometime", t === "---\ntype: event\nyl-sometime: 2027-09\n---\n", t);
 
 t = await convert("Friends visiting");
@@ -53,6 +53,26 @@ if (process.env.E2E_TEMPLATER) {
   t = await convert("Conference talk");
   ok("Templater: turn into project", t && !/<%/.test(t) && /2027-08-24/.test(t) && /#project\/Project - Conference talk/.test(t), t);
 } else console.log("SKIP Templater (set TEMPLATER_DIR)");
+
+const writer = `app.plugins.plugins["year-line"].writer`;
+const moveTo = (path, start) => ev(`await ${writer}.setDates(${view}.byPath.get(${JSON.stringify(path)}),"${start}","${start}")`);
+const garden = event("2027/Garden - party"), moved = event("2028/Garden - party"), gardenText = await read(garden);
+await moveTo(garden, "2027-07-22");
+ok("a new date in the same year leaves an event in place", /2027-07-22/.test(await read(garden)));
+await ev(`await ${writer}.undo()`);
+await sleep(300);
+await moveTo(garden, "2028-02-01");
+ok("an event follows its date to another year", /2028-02-01/.test(await read(moved)) && (await read(garden)) === null, await read(moved));
+await ev(`await ${writer}.undo()`);
+ok("undo moves it back", (await read(garden)) === gardenText && (await read(moved)) === null, await read(garden));
+const make = (title, start) => ev(`return (await ${writer}.create({title:"${title}",kind:"event",category:"",start:"${start}",end:"${start}",sometime:null,status:"",area:"",goal:""})).path`);
+const second = await make("Garden - party", "2029-07-20");
+ok("the same event in another year gets the year in its name", second === event("2029/Garden - party 2029"), second);
+await ev(`${writer}.settings().eventYears=false`);
+const flat = await make("No year", "2029-07-21");
+ok("sorting by year can be turned off", flat === event("No year"), flat);
+await ev(`${writer}.settings().eventYears=true`);
+await sleep(300);
 
 const projects = () => ev(`return document.querySelectorAll(".year-line-bar.is-project").length`);
 await click(await at('[data-id="kind-project"]'));

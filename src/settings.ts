@@ -37,6 +37,11 @@ export class YearLineSettingTab extends PluginSettingTab {
 
     new Setting(el).setName("New notes").setHeading();
     this.text(el, "eventFolder", "Event folder");
+    new Setting(el).setName("Sort events by year").setDesc("Keeps events in a folder per year, such as 2027, inside the event folder.").addToggle((t) =>
+      t.setValue(this.plugin.settings.eventYears).onChange((v) => {
+        this.plugin.settings.eventYears = v;
+        this.plugin.saveSoon();
+      }));
     this.text(el, "eventTemplate", "Event template", "Path to a note. Leave empty for just the properties.");
     this.text(el, "projectFolder", "Project folder");
     this.text(el, "projectTemplate", "Project template");

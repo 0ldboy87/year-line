@@ -39,6 +39,8 @@ export interface Settings {
   excludeFolders: string[];
   dimFolders: string[];
   eventFolder: string;
+  /** Keep events in a folder per year inside the event folder. */
+  eventYears: boolean;
   eventTemplate: string;
   projectFolder: string;
   projectTemplate: string;
@@ -75,6 +77,7 @@ export const DEFAULTS: Settings = {
   excludeFolders: ["Templates"],
   dimFolders: ["Archive"],
   eventFolder: "Events",
+  eventYears: true,
   eventTemplate: "",
   projectFolder: "Projects",
   projectTemplate: "",
