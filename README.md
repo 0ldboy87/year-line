@@ -40,3 +40,7 @@ npm run test:e2e       # drives headless Obsidian; set TEMPLATER_DIR to include 
 ```
 
 To release, set the same version in `manifest.json` and `package.json`, commit, and push a tag with that version. GitHub Actions builds and publishes it, and BRAT picks it up.
+
+## License
+
+[MIT](LICENSE)
