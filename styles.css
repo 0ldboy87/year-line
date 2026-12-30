@@ -10,6 +10,9 @@
 .year-line-chips { flex-wrap: wrap; flex: 1; }
 .year-line-year { font-size: var(--font-ui-large); font-weight: var(--font-bold); font-variant-numeric: tabular-nums; }
 .year-line-divider { width: 1px; height: 18px; background: var(--background-modifier-border); margin: 0 var(--size-4-1); }
+.year-line button.year-line-focus { gap: 6px; }
+.year-line-focus span { display: flex; }
+.year-line button.year-line-focus[aria-pressed="true"] { background: var(--interactive-accent); color: var(--text-on-accent); }
 .year-line-issues { color: var(--text-warning); gap: 4px; }
 
 .year-line button.year-line-chip, .year-line-idea {
@@ -58,6 +61,8 @@
 .year-line-bar:hover { z-index: 2; background: var(--background-modifier-hover); }
 .year-line-bar:focus-visible, .year-line-idea:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 1px; }
 .year-line .is-dimmed { opacity: 0.5; }
+.year-line .is-faded { opacity: 0.22; }
+.year-line .is-faded:hover, .year-line .is-faded:focus-visible { opacity: 1; }
 .year-line-span { display: flex; align-items: center; flex: none; }
 .year-line-label {
   flex: none; box-sizing: border-box; padding: 0 calc(5px * var(--yl-s)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

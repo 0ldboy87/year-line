@@ -1,7 +1,7 @@
 {
   "id": "year-line",
   "name": "Year Line",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minAppVersion": "1.7.2",
   "description": "A whole-year planner with one line per month, built from the dates in your notes.",
   "author": "0ldboy87",

@@ -14,6 +14,15 @@ const raw = (path: string, frontmatter: Record<string, unknown>, tags: string[] 
   readEntry({ path, basename: path.split("/").pop()!.replace(/\.md$/, ""), frontmatter, tags }, DEFAULTS);
 const read = (path: string, frontmatter: Record<string, unknown>) => raw(path, { type: "event", ...frontmatter });
 
+test("active needs the active status and a place outside the archive", () => {
+  const read = (path: string, status?: string) => readEntry(
+    { path, basename: "a", frontmatter: { type: "project", "start-date": "2027-01-01", status }, tags: [] }, DEFAULTS).entry!.active;
+  assert.equal(read("Projects/a.md", "Active"), true);
+  assert.equal(read("Projects/a.md", "idea"), false);
+  assert.equal(read("Projects/a.md"), false);
+  assert.equal(read("5_Archive/a.md", "active"), false);
+});
+
 test("dates cross months, leap days and clock changes", () => {
   assert.equal(addDays("2028-02-28", 1), "2028-02-29");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
@@ -86,7 +95,7 @@ test("adds and removes properties", () => {
 });
 
 const entry = (path: string, start: string, end: string | null): Entry => ({
-  path, title: path, kind: end ? "event" : "project", category: "", dimmed: false,
+  path, title: path, kind: end ? "event" : "project", category: "", dimmed: false, active: false,
   start, end, sometime: null, endKey: "end-date", badEnd: false,
 });
 

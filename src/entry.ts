@@ -9,6 +9,8 @@ export interface Entry {
   /** Category name, or "" when none matches. */
   category: string;
   dimmed: boolean;
+  /** An active project outside the dimmed folders. */
+  active: boolean;
   /** Missing only for "sometime" entries. */
   start: IsoDate | null;
   /** Same as start for a single day. Missing for a project without an end. */
@@ -109,10 +111,12 @@ export function readEntry(note: NoteInfo, s: Settings): { entry: Entry | null; i
   const end = parseDay(fm[endKey]);
   const sometime = parseMonth(fm[s.sometimeKey]);
 
+  const dimmed = s.dimFolders.some((f) => inFolder(note.path, f));
   const base = {
     path: note.path, title, kind, endKey, badEnd: false,
     category: categoryOf(note, s),
-    dimmed: s.dimFolders.some((f) => inFolder(note.path, f)),
+    dimmed,
+    active: !dimmed && findStatus(s.statuses, status)?.role === "active",
   };
 
   if (start.state === "invalid") {

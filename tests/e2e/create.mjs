@@ -61,6 +61,23 @@ await click(await at('[data-id="kind-project"]'));
 ok("show projects again", (await projects()) > 0);
 ok("filters are saved", await until(`return JSON.parse(await app.vault.adapter.read(".obsidian/plugins/year-line/data.json")).hiddenKinds?.length===0`));
 
+await ev(`await app.vault.process(app.vault.getAbstractFileByPath(${JSON.stringify(project("New kitchen"))}),t=>t.replace("status: active","status: paused"))`);
+await sleep(500);
+const faded = () => ev(`return [...document.querySelectorAll(".year-line-grid .is-faded")].map(e=>e.dataset.path)`);
+ok("nothing is faded without focus", (await faded()).length === 0);
+await click(await at('[data-id="focus"]'));
+await hover({ x: 5, y: 5 });
+let list = await faded();
+ok("focus fades projects that are not active", list.includes(project("New kitchen")), list);
+ok("focus keeps active projects and events", !list.includes(project("Half marathon")) && !list.some((p) => p.includes("/Events/")), list);
+ok("focus fades archived projects", list.some((p) => p.startsWith("5_Archive/")), list);
+await shot("focus");
+ok("focus is saved", await until(`return JSON.parse(await app.vault.adapter.read(".obsidian/plugins/year-line/data.json")).focus===true`));
+await ev(`await app.vault.process(app.vault.getAbstractFileByPath(${JSON.stringify(project("New kitchen"))}),t=>t.replace("status: paused","status: active"))`);
+ok("a project comes back when it turns active", await until(`return !document.querySelector('.is-faded[data-path="${project("New kitchen")}"]')`));
+await click(await at('[data-id="focus"]'));
+ok("focus can be turned off", (await faded()).length === 0);
+
 // Obsidian's messages cover this button for a few seconds.
 await until(`return !document.querySelector(".notice")`, 10000);
 const warning = await at('[data-id="issues"]');

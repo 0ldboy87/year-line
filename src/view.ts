@@ -215,6 +215,18 @@ export class YearView extends ItemView {
       this.grid.querySelector(".is-today")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
 
+    const focusButton = nav.createEl("button", {
+      cls: "year-line-focus",
+      attr: { "aria-pressed": String(settings.focus), "aria-label": "Fade projects that are not active", "data-id": "focus" },
+    });
+    setIcon(focusButton.createSpan(), "target");
+    focusButton.createSpan({ text: "Focus" });
+    focusButton.addEventListener("click", () => {
+      settings.focus = !settings.focus;
+      this.plugin.saveSoon();
+      this.render();
+    });
+
     const chips = bar.createDiv({ cls: "year-line-chips" });
     const chip = (id: string, label: string, on: boolean, toggle: () => void) => {
       const el = chips.createEl("button", { cls: "year-line-chip", attr: { "aria-pressed": String(on), "data-id": id } });
@@ -339,6 +351,7 @@ export class YearView extends ItemView {
     el.dataset["path"] = entry.path;
     el.setAttrs({ role: "button", tabindex: "0", "aria-label": label, "data-tooltip-position": "top" });
     el.toggleClass("is-dimmed", entry.dimmed);
+    el.toggleClass("is-faded", this.plugin.settings.focus && entry.kind === "project" && !entry.active);
   }
 
   private marker(parent: HTMLElement, category: Category | undefined, kind: Kind): HTMLElement {

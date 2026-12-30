@@ -46,6 +46,8 @@ export interface Settings {
   categories: Category[];
   hiddenCategories: string[];
   hiddenKinds: Kind[];
+  /** Fade every project that is not active. */
+  focus: boolean;
 }
 
 /** Name used to filter notes without a category. */
@@ -84,4 +86,5 @@ export const DEFAULTS: Settings = {
   ],
   hiddenCategories: [],
   hiddenKinds: [],
+  focus: false,
 };
