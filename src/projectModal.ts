@@ -4,7 +4,7 @@ import { parseDay, today } from "./dates.ts";
 import { inFolder, kindOf } from "./entry.ts";
 import { bodyOf, readRaw, yamlText, type Changes } from "./frontmatter.ts";
 import type YearLinePlugin from "./main.ts";
-import { areaSetting, FormModal, statusSetting, type ProjectChoices } from "./modals.ts";
+import { areaSetting, endAfterStart, FormModal, statusSetting, type ProjectChoices } from "./modals.ts";
 import { addLog, addOutcome, findStatus, guessStatus, readGoal, writeGoal } from "./project.ts";
 import { areaLink } from "./writer.ts";
 
@@ -72,10 +72,11 @@ export class ProjectModal extends FormModal {
       t.inputEl.type = "date";
       t.setValue(now.start).onChange((v) => (now.start = v));
     });
-    new Setting(contentEl).setName("Deadline").setDesc("Leave empty if there is none yet.").addText((t) => {
+    const deadline = new Setting(contentEl).setName("Deadline").setDesc("Leave empty if there is none yet.").addText((t) => {
       t.inputEl.type = "date";
       t.setValue(now.end).onChange((v) => (now.end = v));
     });
+    endAfterStart(start, deadline);
     new Setting(contentEl).setName("Done when").setDesc("How will you know it is finished?").setClass("year-line-wide").addTextArea((t) =>
       t.setValue(now.goal).onChange((v) => (now.goal = v.replace(/\s*\n\s*/g, " ").trim())));
 

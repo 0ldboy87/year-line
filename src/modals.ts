@@ -10,8 +10,16 @@ interface Dates {
   end: IsoDate;
 }
 
+/** Without a value the picker opens at today, or at the earliest day allowed when that is later. */
+export function endAfterStart(start: Setting, end: Setting): void {
+  const [from, to] = [start, end].map((s) => s.controlEl.querySelector("input")!) as [HTMLInputElement, HTMLInputElement];
+  const update = () => (to.min = from.value);
+  to.addEventListener("focus", update);
+  from.addEventListener("input", update);
+}
+
 function dateInputs(parent: HTMLElement, dates: Dates, endHint: () => string): { refresh: () => void } {
-  new Setting(parent).setName("Start").addText((t) => {
+  const start = new Setting(parent).setName("Start").addText((t) => {
     t.inputEl.type = "date";
     t.setValue(dates.start).onChange((v) => (dates.start = v));
   });
@@ -19,6 +27,7 @@ function dateInputs(parent: HTMLElement, dates: Dates, endHint: () => string): {
     t.inputEl.type = "date";
     t.setValue(dates.end).onChange((v) => (dates.end = v));
   });
+  endAfterStart(start, end);
   const refresh = () => void end.setDesc(endHint());
   refresh();
   return { refresh };

@@ -78,6 +78,34 @@ t = await read(project("Tile roof"));
 ok("the create dialog has the same fields", t && /status: paused/.test(t) && /area: "\[\[Area - Work\]\]"/.test(t) && /\*\*Done when:\*\* It is dry inside/.test(t), t);
 ok("an area gives the category", (await ev(`return document.querySelector(${JSON.stringify(bar(project("Tile roof")))}).style.getPropertyValue("--yl-color")`)) === "#4c6ef5");
 
+// The picker is a window of its own that tests cannot read. An empty field opens at `min` when that is after today.
+const earliest = async (name) => {
+  const p = await ev(`const i=[...document.querySelectorAll(".modal .setting-item")].find(s=>s.querySelector(".setting-item-name").innerText===${JSON.stringify(name)}).querySelector("input");
+    window.__date=i;i.scrollIntoView({block:"center"});const r=i.getBoundingClientRect();return {x:r.left+20,y:r.top+r.height/2}`);
+  await click(p);
+  return ev(`return window.__date.min`);
+};
+await drag(await day("2027-08-10"), await day("2027-08-12"));
+await field("End", "");
+let picked = await earliest("End");
+ok("the end picker starts at the start date", picked === "2027-08-10", picked);
+await field("Start", "2027-09-20");
+await field("End", "");
+picked = await earliest("End");
+ok("it follows a changed start date", picked === "2027-09-20", picked);
+// The first closes the picker.
+await escape();
+await escape();
+await sleep(300);
+await open(project("Tile roof"));
+await field("Deadline", "");
+picked = await earliest("Deadline");
+ok("the deadline picker starts at the start date", picked === "2027-08-02", picked);
+await escape();
+await escape();
+await sleep(200);
+await command("open");
+
 // Keep deleted test notes out of the computer's own trash.
 await ev(`app.vault.setConfig("trashOption","local")`);
 const choose = async (path, item) => {
